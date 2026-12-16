@@ -204,21 +204,21 @@
   /** Simple fretboard (first 5 frets) with highlighted positions [{string,fret,label,cls}] */
   function fretboardSvg(marks, opts) {
     const o = Object.assign({ frets: 5, width: 420 }, opts || {});
-    const w = o.width, h = 120;
+    const w = o.width, h = 134;
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', class: 'fb-svg' });
-    const left = 34, right = w - 10, top = 16, bottom = h - 12;
+    const left = 58, right = w - 12, top = 18, bottom = h - 26;
     const fw = (right - left) / o.frets, ss = (bottom - top) / 5;
     for (let s = 0; s < 6; s++) {
       const y = top + s * ss;
       el('line', { x1: left, y1: y, x2: right, y2: y, class: 'fb-string', 'stroke-width': 1 + (s) * 0.35 }, svg);
-      text(svg, left - 10, y + 4, ['e', 'B', 'G', 'D', 'A', 'E'][s], 'fb-strname');
+      text(svg, left - 46, y + 4, ['e', 'B', 'G', 'D', 'A', 'E'][s], 'fb-strname');
     }
     for (let f = 0; f <= o.frets; f++) el('line', { x1: left + f * fw, y1: top, x2: left + f * fw, y2: bottom, class: f === 0 ? 'fb-nut' : 'fb-fret' }, svg);
-    for (let f = 1; f <= o.frets; f++) text(svg, left + (f - 0.5) * fw, h - 1, String(f), 'fb-fnum');
+    for (let f = 1; f <= o.frets; f++) text(svg, left + (f - 0.5) * fw, h - 6, String(f), 'fb-fnum');
     [3, 5, 7, 9].forEach(f => { if (f <= o.frets) el('circle', { cx: left + (f - 0.5) * fw, cy: (top + bottom) / 2, r: 4, class: 'fb-inlay' }, svg); });
     (marks || []).forEach(mk => {
       const y = top + (6 - mk.string) * ss;
-      const x = mk.fret === 0 ? left - 22 : left + (mk.fret - 0.5) * fw;
+      const x = mk.fret === 0 ? left - 24 : left + (mk.fret - 0.5) * fw;
       el('circle', { cx: x, cy: y, r: 9, class: 'fb-mark ' + (mk.cls || '') }, svg);
       if (mk.label) text(svg, x, y + 3.5, mk.label, 'fb-label');
     });

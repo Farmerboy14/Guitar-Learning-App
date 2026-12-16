@@ -75,15 +75,15 @@
     const P = window.HG.Player, A = window.HG.Audio, S = window.HG.Store.settings();
     const o = Object.assign({ minTempo: 30, maxTempo: 180, tempo: 72, showRoles: false }, opts || {});
     let tempo = o.tempo;
-    const playBtn = h('button.btn.primary.play-btn', { 'aria-label': 'Play' }, '▶ Play');
-    const stopBtn = h('button.btn', { 'aria-label': 'Stop' }, '■');
+    const playBtn = h('button.btn.primary.play-btn', { 'aria-label': 'Play' }, 'Play');
+    const stopBtn = h('button.btn', { 'aria-label': 'Stop' }, 'Stop');
     const tempoVal = h('span.tempo-val', tempo + ' BPM');
     const slider = h('input', { type: 'range', min: o.minTempo, max: o.maxTempo, value: tempo, class: 'tempo-slider', 'aria-label': 'Tempo' });
     const minus = h('button.btn.small', { 'aria-label': 'Slower' }, '−5');
     const plus = h('button.btn.small', { 'aria-label': 'Faster' }, '+5');
     const metro = h('label.toggle', h('input', { type: 'checkbox', checked: S.metronome }), ' Click');
     const countIn = h('label.toggle', h('input', { type: 'checkbox', checked: S.countIn }), ' Count-in');
-    const loopBtn = h('button.btn', { title: 'Repeat the whole piece (or the selected measures)' }, '🔁 Loop');
+    const loopBtn = h('button.btn', { title: 'Repeat the whole piece (or the selected measures)' }, 'Loop');
     let looping = false;
     const setTempo = v => { tempo = Math.max(o.minTempo, Math.min(o.maxTempo, Math.round(v))); slider.value = tempo; tempoVal.textContent = tempo + ' BPM'; P.setTempo(tempo); if (o.onTempo) o.onTempo(tempo); };
     slider.addEventListener('input', () => setTempo(+slider.value));
@@ -98,7 +98,7 @@
       beatDot.classList.add('on'); beatDot.classList.toggle('accent', !!accent);
       clearTimeout(beatTimer); beatTimer = setTimeout(() => beatDot.classList.remove('on', 'accent'), 100);
     };
-    const setPlaying = on => { playBtn.textContent = on ? '⏸ Pause' : '▶ Play'; playBtn.classList.toggle('playing', on); if (on) acquireWakeLock(); else releaseWakeLock(); };
+    const setPlaying = on => { playBtn.textContent = on ? 'Pause' : 'Play'; playBtn.classList.toggle('playing', on); if (on) acquireWakeLock(); else releaseWakeLock(); };
     playBtn.addEventListener('click', () => {
       A.ensure();
       if (P.playing) { P.pause(); setPlaying(false); }
@@ -155,7 +155,7 @@
     const status = h('div.listen-status');
     const hint = h('div.listen-hint');
     const score = h('div.listen-score');
-    const startBtn = h('button.btn.primary', '🎤 Start listening');
+    const startBtn = h('button.btn.primary', 'Start listening');
     const skipBtn = h('button.btn.small', 'Skip note');
     const resetBtn = h('button.btn.small', 'Restart');
     const showTarget = () => {
@@ -186,11 +186,11 @@
       }
     };
     startBtn.addEventListener('click', async () => {
-      if (active) { active = false; Pitch.stop(); startBtn.textContent = '🎤 Start listening'; status.textContent = 'Stopped.'; return; }
+      if (active) { active = false; Pitch.stop(); startBtn.textContent = 'Start listening'; status.textContent = 'Stopped.'; return; }
       try {
         A.ensure();
         await Pitch.start(onPitch, { minClarity: 0.7 });
-        active = true; startBtn.textContent = '⏹ Stop listening'; showTarget();
+        active = true; startBtn.textContent = 'Stop listening'; showTarget();
       } catch (e) { status.textContent = 'Microphone not available: ' + e.message + '. You can still press Space to step through the notes.'; }
     });
     const manualBtn = h('button.btn.good', '✓ I played it');

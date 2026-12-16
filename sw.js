@@ -6,7 +6,7 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/theory.js', 'js/audio.js', 'js/pitch.js', 'js/abc.js', 'js/fretboard.js', 'js/arranger.js', 'js/tab.js',
   'js/player.js', 'js/capo.js', 'js/storage.js', 'js/hymns.js', 'js/lessons.js', 'js/ui.js',
-  'js/theory-view.js', 'js/together-view.js', 'js/tuner-view.js', 'js/app.js',
+  'js/theory-view.js', 'js/together-view.js', 'js/tuner-view.js', 'js/fretboard-view.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'
 ];
 self.addEventListener('install', e => {

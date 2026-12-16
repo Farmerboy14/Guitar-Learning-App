@@ -8,6 +8,7 @@ It runs entirely in your browser: no account, no install, no build step.
 - **Hymns** – ten public-domain hymns, each auto-arranged for fingerstyle at three levels (melody only → bass + melody → full arrangement), in any key, with lyrics, chord diagrams, looping, a playhead, and a microphone "Note Hunt" mode that waits for you to play each melody note.
 - **Why it sounds good** – nine interactive pages on notes, scales, intervals (with a waveform view of why fifths and thirds blend), chords, keys, cadences, harmony, meter and the circle of fifths, plus three ear-training games.
 - **Play together** – capo tables for any key, harmonica positions (e.g. *"I have a G harmonica"*), transposing instruments (trumpet, clarinet, saxes, horn), ukulele chord names, and key-shifting for singers and flat-key hymnals.
+- **Fretboard** – an interactive note map, two note-finding games, and scale practice (up and down, with playback, a metronome and a rising tempo ladder).
 - **Tuner** – a chromatic tuner with reference tones.
 
 | Tonight | A hymn at Level 3 | A lesson |

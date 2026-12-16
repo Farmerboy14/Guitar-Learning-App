@@ -69,17 +69,22 @@
     const hymn = HG.Hymns.byId(hymnId) || HG.Hymns.list[0];
     const hs = S.hymn(hymn.id);
     const level = (current.hymn && current.hymn.level) || hs.level || 1;
-    const games = ['game-interval', 'game-major-minor', 'game-next-chord'];
+    const games = [
+      { view: 'theory', id: 'game-interval', name: 'Name that interval', kind: 'Ear game' },
+      { view: 'fretboard', id: 'find', name: 'Find the note', kind: 'Fretboard game' },
+      { view: 'theory', id: 'game-major-minor', name: 'Major or minor?', kind: 'Ear game' },
+      { view: 'fretboard', id: 'name', name: 'Name the note', kind: 'Fretboard game' },
+      { view: 'theory', id: 'game-next-chord', name: 'Which chord comes next?', kind: 'Ear game' }
+    ];
     const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
     const game = games[dayOfYear % games.length];
-    const gameNames = { 'game-interval': 'Name that interval', 'game-major-minor': 'Major or minor?', 'game-next-chord': 'Which chord comes next?' };
     return {
       minutes: 4 + current.minutes + 8 + 3,
       items: [
-        { id: 'warmup', icon: '🔥', title: 'Warm-up: ' + warmEx.title, desc: `4 minutes · from ${warm.title}. Start slow, keep it even.`, go: () => navigate('lessons', warm.id) },
-        { id: 'lesson', icon: '📖', title: 'Lesson: ' + current.title, desc: `${current.minutes} minutes · ${current.goal}`, go: () => navigate('lessons', current.id) },
-        { id: 'hymn', icon: '🎵', title: 'Hymn: ' + hymn.title, desc: `8 minutes · Level ${level} (${LEVEL_NAMES[level]}). Loop one line at a time.`, go: () => { S.hymn(hymn.id).level = level; S.save(); navigate('hymns', hymn.id); } },
-        { id: 'ear', icon: '👂', title: 'Ear game: ' + gameNames[game], desc: '3 minutes · learn to hear what makes music sound good.', go: () => navigate('theory', game) }
+        { id: 'warmup', title: 'Warm-up: ' + warmEx.title, desc: `4 minutes · from ${warm.title}. Start slow, keep it even.`, go: () => navigate('lessons', warm.id) },
+        { id: 'lesson', title: 'Lesson: ' + current.title, desc: `${current.minutes} minutes · ${current.goal}`, go: () => navigate('lessons', current.id) },
+        { id: 'hymn', title: 'Hymn: ' + hymn.title, desc: `8 minutes · Level ${level} (${LEVEL_NAMES[level]}). Loop one line at a time.`, go: () => { S.hymn(hymn.id).level = level; S.save(); navigate('hymns', hymn.id); } },
+        { id: 'ear', title: game.kind + ': ' + game.name, desc: '3 minutes · train your ears and your map of the neck.', go: () => navigate(game.view, game.id) }
       ]
     };
   }
@@ -92,29 +97,29 @@
     const allDone = plan.items.every(it => rec.done.includes(it.id));
     view.appendChild(h('div.card.hero',
       h('div', h('div.kicker', greeting() + ' · ' + dateStr()), h('h1', 'Tonight’s practice'), h('p.muted', `About ${plan.minutes} minutes. Four small things, every evening.`)),
-      h('div', { style: { textAlign: 'center', minWidth: '120px' } }, h('div.streak', streak + ' 🔥'), h('div.muted.small', streak === 1 ? 'evening in a row' : 'evenings in a row'), h('div.muted.small', S.eveningsPracticed() + ' evenings total'))
+      h('div', { style: { textAlign: 'center', minWidth: '120px' } }, h('div.streak', String(streak)), h('div.muted.small', streak === 1 ? 'evening in a row' : 'evenings in a row'), h('div.muted.small', S.eveningsPracticed() + ' evenings total'))
     ));
     const last = S.load().lastOpen;
     if (last && Date.now() - last.ts < 14 * 86400000) {
-      view.appendChild(h('div.card', h('div.card-row', h('div', h('div.kicker', 'Pick up where you left off'), h('b', last.title)), h('button.btn.primary', { onClick: () => navigate(last.name, last.param) }, '⏯ Continue'))));
+      view.appendChild(h('div.card', h('div.card-row', h('div', h('div.kicker', 'Pick up where you left off'), h('b', last.title)), h('button.btn.primary', { onClick: () => navigate(last.name, last.param) }, 'Continue'))));
     }
     plan.items.forEach(it => {
       const done = rec.done.includes(it.id);
       const card = h('div.card.tonight-item' + (done ? '.done' : ''),
         h('div.check' + (done ? '.done' : ''), done ? '✓' : ''),
-        h('div', h('h3', it.icon + ' ' + it.title), h('div.desc', it.desc)),
+        h('div', h('h3', it.title), h('div.desc', it.desc)),
         h('div.btn-row', h('button.btn.primary', { onClick: it.go }, 'Open'), h('button.btn.small', { onClick: () => { S.markDone(it.id, 4); route(); } }, done ? 'Done ✓' : 'Mark done'))
       );
       view.appendChild(card);
     });
-    if (allDone) view.appendChild(h('div.card.accent', h('h2', '🌙 Well done. Good night.'), h('p', 'Your streak is safe. Tomorrow evening the plan will move you one step further.')));
+    if (allDone) view.appendChild(h('div.card.accent', h('h2', 'Well done. Good night.'), h('p', 'Your streak is safe. Tomorrow evening the plan will move you one step further.')));
     else view.appendChild(h('p.muted.small', 'Tip: play for ten quiet minutes rather than skipping. Small, daily, and relaxed is how hands learn.'));
 
     // install on the home screen
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     if (!standalone && /^https?:/.test(location.protocol)) {
       const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
-      const card = h('div.card', h('h3', '📱 Put it on your home screen'));
+      const card = h('div.card', h('h3', 'Put it on your home screen'));
       if (HG.installPrompt) card.appendChild(h('div.btn-row', h('button.btn.primary', { onClick: async () => { HG.installPrompt.prompt(); await HG.installPrompt.userChoice; HG.installPrompt = null; route(); } }, 'Install app'), h('span.small.muted', 'Opens full screen, works offline.')));
       else if (ios) card.appendChild(h('p.small', 'In Safari tap the Share button, then “Add to Home Screen”. It opens full screen and works offline.'));
       else card.appendChild(h('p.small', 'In your browser menu choose “Install app” or “Add to Home screen”. It opens full screen and works offline.'));
@@ -197,7 +202,7 @@
 
     // listen mode
     const listenBox = h('div');
-    const listenToggle = h('button.btn', '🎤 Listen mode: the app waits for you to play each melody note');
+    const listenToggle = h('button.btn', 'Listen mode: the app waits for you to play each melody note');
     listenToggle.addEventListener('click', () => { state.listen = !state.listen; listenToggle.classList.toggle('active', state.listen); renderListen(); });
     view.appendChild(h('div.btn-row', listenToggle));
     view.appendChild(listenBox);
@@ -321,7 +326,7 @@
     const exercises = [lesson.exercise, lesson.exercise2].filter(Boolean);
     let activeEx = 0; // only one exercise loaded in the player at a time
     exercises.forEach((ex, exIdx) => {
-      const card = h('div.card', h('h2', '🎯 ' + ex.title), h('p', ex.instructions));
+      const card = h('div.card', h('h2', 'Exercise: ' + ex.title), h('p', ex.instructions));
       st.exercises = st.exercises || {};
       const exSt = st.exercises[exIdx] || (st.exercises[exIdx] = { tempo: ex.tempoStart, runs: 0 });
       const arr = HG.Lessons.patternArrangement(ex.pattern, { repeats: ex.pattern.chords && ex.pattern.chords.length ? 1 : 2 });
@@ -352,9 +357,9 @@
     if (lesson.game && lesson.game.type === 'strings') view.appendChild(stringCheckGame(cleanups));
     if (lesson.hymn) {
       const hy = HG.Hymns.byId(lesson.hymn.id);
-      view.appendChild(h('div.card.accent', h('h2', '🎵 Now play: ' + hy.title), h('p', lesson.hymn.note), h('button.btn.primary', { onClick: () => { const hs = S.hymn(hy.id); hs.level = lesson.hymn.level; S.save(); navigate('hymns', hy.id); } }, 'Open ' + hy.title + ' at Level ' + lesson.hymn.level)));
+      view.appendChild(h('div.card.accent', h('h2', 'Now play: ' + hy.title), h('p', lesson.hymn.note), h('button.btn.primary', { onClick: () => { const hs = S.hymn(hy.id); hs.level = lesson.hymn.level; S.save(); navigate('hymns', hy.id); } }, 'Open ' + hy.title + ' at Level ' + lesson.hymn.level)));
     }
-    if (lesson.tool) view.appendChild(h('div.card.accent', h('h2', '🧭 Try the tool'), h('p', lesson.tool.note), h('button.btn.primary', { onClick: () => navigate(lesson.tool.tab) }, 'Open Play Together')));
+    if (lesson.tool) view.appendChild(h('div.card.accent', h('h2', 'Try the tool'), h('p', lesson.tool.note), h('button.btn.primary', { onClick: () => navigate(lesson.tool.tab) }, 'Open Play Together')));
 
     const doneBtn = h('button.btn' + (st.complete ? '.active' : '.primary'), { onClick: () => { st.complete = !st.complete; S.save(); if (st.complete) { S.markDone('lesson', 4); toast('Lesson complete!'); } route(); } }, st.complete ? '✓ Completed (tap to undo)' : 'Mark lesson complete');
     const nav = h('div.btn-row', idx > 0 ? h('button.btn', { onClick: () => navigate('lessons', L[idx - 1].id) }, '← ' + L[idx - 1].title) : null, doneBtn, idx < L.length - 1 ? h('button.btn', { onClick: () => navigate('lessons', L[idx + 1].id) }, L[idx + 1].title + ' →') : null);
@@ -371,9 +376,9 @@
     const status = h('div.listen-status');
     const scoreEl = h('div.score-line');
     const next = () => { let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === target); target = n; ask.textContent = `Pluck string ${names[target]} with ${F.fingerFor(target)}`; lastMidi = null; };
-    const btn = h('button.btn.primary', '🎤 Start String Check');
+    const btn = h('button.btn.primary', 'Start String Check');
     btn.addEventListener('click', async () => {
-      if (active) { active = false; Pitch.stop(); btn.textContent = '🎤 Start String Check'; return; }
+      if (active) { active = false; Pitch.stop(); btn.textContent = 'Start String Check'; return; }
       try {
         A.ensure();
         await Pitch.start(r => {
@@ -388,11 +393,11 @@
           else { A.blip(false); const near = [6, 5, 4, 3, 2, 1].map(s => ({ s, d: Math.abs(F.midiAt(s, 0) - r.midi) })).sort((a, b) => a.d - b.d)[0]; status.textContent = `That sounded like ${T.noteNameOct(r.midi)}${near.d <= 1 ? ' (string ' + near.s + ')' : ''}. Try string ${target}.`; }
           scoreEl.textContent = `${score} of ${tries} right`;
         }, { minClarity: 0.7 });
-        active = true; btn.textContent = '⏹ Stop'; next();
+        active = true; btn.textContent = 'Stop'; next();
       } catch (e) { status.textContent = 'Microphone not available: ' + e.message; }
     });
     cleanups.push(() => { active = false; Pitch.stop(); });
-    return h('div.card', h('h2', '🎮 String Check'), h('p', 'A quick game: the app names a string, you pluck it (open, no fretting), the microphone checks. Builds the string-to-finger reflex.'), h('div.btn-row', btn), ask, status, scoreEl);
+    return h('div.card', h('h2', 'Game: String Check'), h('p', 'A quick game: the app names a string, you pluck it (open, no fretting), the microphone checks. Builds the string-to-finger reflex.'), h('div.btn-row', btn), ask, status, scoreEl);
   }
 
   /* ------------------------------------------------------------- start */
@@ -405,13 +410,13 @@
     const go = (name, param) => { done(); navigate(name, param); };
     const overlay = h('div.overlay', { onClick: e => { if (e.target === overlay) done(); } },
       h('div.card',
-        h('h2', '🎸 Welcome to Evening Hymns'),
+        h('h2', 'Welcome to Evening Hymns'),
         h('p', 'Ten quiet minutes a night. The app shows you where every finger goes, plays each line so you can hear it, and keeps your streak.'),
         h('p.small.muted', 'Tabs are read left to right: the number is the fret, the row is the string, and the letters underneath (p i m a) tell you which finger plucks.'),
         h('div.btn-row',
-          h('button.btn.primary', { onClick: () => go('lessons', 'l01') }, '🌱 I’m brand new — start with Lesson 1'),
-          h('button.btn', { onClick: () => go('hymns', 'amazing-grace') }, '🎵 Show me a hymn first'),
-          h('button.btn', { onClick: done }, '👀 Just let me look around'))));
+          h('button.btn.primary', { onClick: () => go('lessons', 'l01') }, 'I’m brand new — start with Lesson 1'),
+          h('button.btn', { onClick: () => go('hymns', 'amazing-grace') }, 'Show me a hymn first'),
+          h('button.btn', { onClick: done }, 'Just let me look around'))));
     document.body.appendChild(overlay);
   }
 

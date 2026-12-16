@@ -97,14 +97,14 @@
         info.appendChild(h('p', h('b', iv.name + ' · ratio ' + iv.ratio + ' · '), iv.feel));
         const ctx = canvas.getContext('2d');
         const w = canvas.width, hh = canvas.height;
-        ctx.fillStyle = '#141721'; ctx.fillRect(0, 0, w, hh);
+        ctx.fillStyle = '#fdfaf0'; ctx.fillRect(0, 0, w, hh);
         const f1 = 1, f2 = Math.pow(2, semis / 12);
         const cycles = 6;
         const line = (fn, color, mid, amp) => { ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; for (let x = 0; x < w; x++) { const t = x / w * cycles; const y = mid - amp * fn(t); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); };
-        line(t => Math.sin(2 * Math.PI * f1 * t), '#9ad0ff', 30, 14);
-        line(t => Math.sin(2 * Math.PI * f2 * t), '#ffd27a', 60, 14);
-        line(t => 0.5 * (Math.sin(2 * Math.PI * f1 * t) + Math.sin(2 * Math.PI * f2 * t)), '#f2ecdd', 96, 20);
-        ctx.fillStyle = '#aaa79b'; ctx.font = '11px system-ui'; ctx.fillText('note 1', 6, 22); ctx.fillText('note 2', 6, 52); ctx.fillText('both together', 6, 84);
+        line(t => Math.sin(2 * Math.PI * f1 * t), '#30567c', 30, 14);
+        line(t => Math.sin(2 * Math.PI * f2 * t), '#96702a', 60, 14);
+        line(t => 0.5 * (Math.sin(2 * Math.PI * f1 * t) + Math.sin(2 * Math.PI * f2 * t)), '#2a2318', 96, 20);
+        ctx.fillStyle = '#847861'; ctx.font = '11px system-ui'; ctx.fillText('note 1', 6, 22); ctx.fillText('note 2', 6, 52); ctx.fillText('both together', 6, 84);
       };
       const root = 52; // E3
       box.appendChild(h('div.btn-row', h('span', 'Interval: '), sel, h('button.btn.primary', { onClick: () => { playSeq([root, root + semis], 0.5); setTimeout(() => A().strum([root, root + semis], null, { spread: 0.01 }), 1100); } }, '▶ Guitar'), h('button.btn', { onClick: () => { A().ensure(); A().toneChord([root, root + semis], null, 1.8, { type: 'organ', velocity: 0.25 }); } }, '▶ Organ (held)')));
@@ -170,7 +170,7 @@
         HG.Player.onEnd = () => {};
         HG.Audio.ensure(); HG.Player.play();
       };
-      box.appendChild(h('div.btn-row', h('button.btn', { onClick: () => show(1) }, '▶ Level 1: melody'), h('button.btn', { onClick: () => show(2) }, '▶ Level 2: + bass'), h('button.btn.primary', { onClick: () => show(3) }, '▶ Level 3: + alternating bass and fills'), h('button.btn.small', { onClick: () => HG.Player.stop() }, '■')));
+      box.appendChild(h('div.btn-row', h('button.btn', { onClick: () => show(1) }, '▶ Level 1: melody'), h('button.btn', { onClick: () => show(2) }, '▶ Level 2: + bass'), h('button.btn.primary', { onClick: () => show(3) }, '▶ Level 3: + alternating bass and fills'), h('button.btn.small', { onClick: () => HG.Player.stop() }, 'Stop')));
       box.appendChild(wrap);
       box.appendChild(h('p', { html: 'Fills are optional: they are printed in grey. If a fill is in the way, leave it out. The melody and the beat-one bass are the skeleton; everything else is decoration.' }));
     } },
@@ -226,9 +226,9 @@
       wrap.appendChild(svg); box.appendChild(wrap); box.appendChild(info);
       box.appendChild(h('p', { html: 'The keys at the top (C, G, D, A, E and F) are the ones with open chords on the guitar. Hymnals prefer the flat keys on the left (F, B♭, E♭, A♭) because they suit voices and the piano. A capo lets you play the top-of-the-circle shapes while the sound lands anywhere on the circle: <a href="#/together">Play Together</a> works it out for you.' }));
     } },
-    { id: 'game-interval', title: '🎮 Ear game: name that interval', blurb: 'Two notes, four choices. Hear the difference between a fifth and a third.', render(box) { earGameInterval(box); } },
-    { id: 'game-major-minor', title: '🎮 Ear game: major or minor?', blurb: 'Bright or tender? Train the most useful ear skill there is.', render(box) { earGameMajorMinor(box); } },
-    { id: 'game-next-chord', title: '🎮 Ear game: which chord comes next?', blurb: 'After the home chord, was that IV, V or vi?', render(box) { earGameNextChord(box); } }
+    { id: 'game-interval', title: 'Ear game: Name that interval', blurb: 'Two notes, four choices. Hear the difference between a fifth and a third.', render(box) { earGameInterval(box); } },
+    { id: 'game-major-minor', title: 'Ear game: Major or minor?', blurb: 'Bright or tender? Train the most useful ear skill there is.', render(box) { earGameMajorMinor(box); } },
+    { id: 'game-next-chord', title: 'Ear game: Which chord comes next?', blurb: 'After the home chord, was that IV, V or vi?', render(box) { earGameNextChord(box); } }
   ];
 
   /* --------------------------------------------------------- ear games */
@@ -288,7 +288,7 @@
       if (count % 8 === 0) sb.done();
     };
     box.appendChild(h('div.btn-row', h('button.btn.primary', { onClick: () => { A().ensure(); next(); } }, '▶ Start'), h('button.btn', { onClick: play }, '↻ Replay')));
-    box.appendChild(h('div.quiz-opts', h('button.btn', { onClick: () => answer('major') }, 'Major 🙂'), h('button.btn', { onClick: () => answer('minor') }, 'Minor 🙁')));
+    box.appendChild(h('div.quiz-opts', h('button.btn', { onClick: () => answer('major') }, 'Major'), h('button.btn', { onClick: () => answer('minor') }, 'Minor')));
     box.appendChild(feedback); box.appendChild(sb.el);
   }
 

@@ -12,10 +12,10 @@
     const needle = h('div.needle');
     const centsEl = h('div.tuner-cents', 'Press Start and pluck a string');
     const stringHint = h('div.muted.small');
-    const btn = h('button.btn.primary', '🎤 Start tuner');
+    const btn = h('button.btn.primary', 'Start tuner');
     let active = false;
     btn.addEventListener('click', async () => {
-      if (active) { active = false; Pitch.stop(); btn.textContent = '🎤 Start tuner'; centsEl.textContent = 'Stopped.'; return; }
+      if (active) { active = false; Pitch.stop(); btn.textContent = 'Start tuner'; centsEl.textContent = 'Stopped.'; return; }
       try {
         A.ensure();
         await Pitch.start(r => {
@@ -28,7 +28,7 @@
           const near = [6, 5, 4, 3, 2, 1].map(s => ({ s, d: Math.abs(F.midiAt(s, 0) - r.midi) })).sort((a, b) => a.d - b.d)[0];
           stringHint.textContent = near.d === 0 ? `That is string ${near.s} (open)` : near.d <= 2 ? `Closest open string: ${near.s} (${T.noteNameOct(F.midiAt(near.s, 0))})` : '';
         }, { minClarity: 0.75 });
-        active = true; btn.textContent = '⏹ Stop';
+        active = true; btn.textContent = 'Stop';
       } catch (e) { centsEl.textContent = 'Microphone not available: ' + e.message; }
     });
     const refs = h('div.string-btns');

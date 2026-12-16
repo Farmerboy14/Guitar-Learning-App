@@ -51,7 +51,7 @@ function findChromium() {
     await page.click('text=Start String Check'); await page.waitForTimeout(600);
     await page.click('text=Mark lesson complete'); await page.waitForTimeout(200);
   });
-  await go('lessons/l05', '04-lesson-05', async () => { await page.click('.play-btn'); await page.waitForTimeout(600); await page.click('text=■'); });
+  await go('lessons/l05', '04-lesson-05', async () => { await page.click('.play-btn'); await page.waitForTimeout(600); await page.click('text=Stop'); });
   await go('lessons/l07', null);
   await go('lessons/l09', null, async () => { await page.click('.play-btn'); await page.waitForTimeout(500); });
   await go('hymns', '05-hymns');
@@ -62,7 +62,7 @@ function findChromium() {
     await page.click('.play-btn'); await page.waitForTimeout(3600);
     const cursorVisible = await page.$$eval('.tab-cursor', els => els.some(el => el.style.display !== 'none'));
     if (!cursorVisible) errors.push('playhead cursor not visible after count-in');
-    await page.click('text=■');
+    await page.click('text=Stop');
     await page.selectOption('.key-select', 'C'); await page.waitForTimeout(300);
     await page.click('text=Listen mode'); await page.waitForTimeout(200);
     await page.click('text=Start listening'); await page.waitForTimeout(600);
@@ -73,14 +73,32 @@ function findChromium() {
     await go('hymns/' + id, id === 'silent-night' ? '07-hymn-silent-night' : null, async () => {
       const rows = await page.$$('.tab-row'); if (!rows.length) errors.push('no tab rows for ' + id);
       await page.click('.seg button:nth-child(3)'); await page.waitForTimeout(150);
-      await page.click('.play-btn'); await page.waitForTimeout(400); await page.click('text=■');
+      await page.click('.play-btn'); await page.waitForTimeout(400); await page.click('text=Stop');
     });
   }
+  await go('fretboard', '17-fretboard-map', async () => {
+    await page.click('text=One note at a time'); await page.waitForTimeout(200);
+    const marks = await page.$$('.fb-mark'); if (!marks.length) errors.push('note map has no marks');
+  });
+  await go('fretboard/find', null, async () => {
+    await page.click('.card .btn.primary'); await page.waitForTimeout(200);
+    const ghosts = await page.$$('.fb-mark'); if (ghosts.length < 70) errors.push('find game board missing');
+    await ghosts[3].click(); await page.waitForTimeout(150);
+  });
+  await go('fretboard/name', null, async () => {
+    await page.click('.card .btn.primary'); await page.waitForTimeout(250);
+    const o = await page.$$('.quiz-opts button'); if (!o.length) errors.push('name game has no choices'); else await o[0].click();
+  });
+  await go('fretboard/scales', '18-fretboard-scales', async () => {
+    const rows = await page.$$('.tab-row'); if (!rows.length) errors.push('scale tab not rendered');
+    await page.click('.play-btn'); await page.waitForTimeout(1500); await page.click('text=Stop');
+    await page.selectOption('.card select', 'Am'); await page.waitForTimeout(300);
+  });
   await go('theory', '08-theory');
   for (const t of ['notes', 'scale', 'intervals', 'chords', 'key', 'cadence', 'harmony', 'rhythm', 'circle']) {
     await go('theory/' + t, t === 'intervals' ? '09-theory-intervals' : t === 'circle' ? '10-theory-circle' : null, async () => {
       const btn = await page.$('.card button.btn.primary'); if (btn) { await btn.click(); await page.waitForTimeout(300); }
-      if (t === 'harmony') { await page.click('text=Level 3'); await page.waitForTimeout(500); await page.click('text=■'); }
+      if (t === 'harmony') { await page.click('text=Level 3'); await page.waitForTimeout(500); await page.click('text=Stop'); }
       if (t === 'scale') { await page.selectOption('.card select', 'D'); await page.waitForTimeout(100); }
     });
   }
