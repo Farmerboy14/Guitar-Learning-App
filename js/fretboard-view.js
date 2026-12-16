@@ -221,7 +221,7 @@
     const lastEvent = events[events.length - 1];
     lastEvent.notes[0].dur = 192 - lastEvent.tickInMeasure;
     return { key, useFlats: Th.keyUsesFlats(k.root, k.isMinor), level: 0, meter: { num: 4, den: 4 }, meterInfo: mi, ticksPerMeasure: 192, pickupTicks: 0,
-      measures, systems, totalTicks: (measures.length - 1) * 192 + last.ticks, tempo: 60, events, chordsUsed: [], melodyMidis: seq, missingBass: 0, maxFretUsed: 5, pcs, seq, pos };
+      measures, systems, totalTicks: measures.length * 192, tempo: 60, events, chordsUsed: [], melodyMidis: seq, missingBass: 0, maxFretUsed: 5, pcs, seq, pos };
   }
 
   function scaleSection(box) {
