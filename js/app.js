@@ -146,7 +146,19 @@
     vol.addEventListener('input', () => { set.volume = vol.value / 100; HG.Audio.setVolume(set.volume); S.save(); });
     view.appendChild(h('div.card', h('h2', 'Settings'), h('div.btn-row', h('label', 'Volume '), vol),
       h('div.btn-row', h('label.toggle', h('input', { type: 'checkbox', checked: set.showLyrics, onChange: e => { set.showLyrics = e.target.checked; S.save(); } }), ' Show lyrics under the tab'), h('label.toggle', h('input', { type: 'checkbox', checked: set.showFingers, onChange: e => { set.showFingers = e.target.checked; S.save(); } }), ' Show finger letters (p i m a)'), h('label.toggle', h('input', { type: 'checkbox', checked: set.showBeats, onChange: e => { set.showBeats = e.target.checked; S.save(); } }), ' Show beat numbers')),
-      h('div.btn-row', h('button.btn.small', { onClick: e => { const b = e.currentTarget; if (b.dataset.armed) { S.reset(); route(); } else { b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Reset progress'; }, 4000); } } }, 'Reset progress'))));
+      h('div.btn-row', h('button.btn.small', { onClick: e => { const b = e.currentTarget; if (b.dataset.armed) { S.reset(); route(); } else { b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Reset progress'; }, 4000); } } }, 'Reset progress'),
+        h('button.btn.small', { onClick: async e => {
+          const b = e.currentTarget;
+          if (!('serviceWorker' in navigator)) { toast('Updates are automatic in this version.'); return; }
+          b.disabled = true; b.textContent = 'Checking…';
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (!reg) { toast('Updates are automatic in this version.'); }
+            else { await reg.update(); toast((reg.installing || reg.waiting) ? 'Update found — it will apply in a moment.' : 'You are on the latest version.'); }
+          } catch (err) { toast('Could not check — are you online?'); }
+          b.disabled = false; b.textContent = 'Check for updates';
+        } }, 'Check for updates'),
+        (() => { const m = document.querySelector('meta[name=app-build]'); return m && !/^__/.test(m.content) ? h('span.small.muted', 'Version ' + m.content) : null; })())));
   };
 
   /* --------------------------------------------------------------- HYMNS */

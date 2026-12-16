@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#5c2321">
+  <meta name="app-build" content="__BUILD__">
   <meta name="description" content="Learn fingerpicking hymns on guitar, ten minutes every evening: lessons, auto-arranged tabs, ear training, and a capo helper for playing with other instruments.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b1f2a'/%3E%3Ctext x='32' y='42' font-size='32' text-anchor='middle'%3E%F0%9F%8E%B8%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
   <header class="app-header">
@@ -56,9 +57,20 @@
   <script src="js/fretboard-view.js"></script>
   <script src="js/app.js"></script>
   <script>
-    // Offline + home-screen support (skipped when opened as a local file)
+    // Offline + home-screen support (skipped when opened as a local file).
+    // When a new version takes over, reload once so the user never sits on stale code.
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        if (window.__hgReloaded) return; window.__hgReloaded = true;
+        location.reload();
+      });
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg.update) { reg.update().catch(function () {}); setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000); }
+        }).catch(function () {});
+      });
     }
   </script>
 </body>
