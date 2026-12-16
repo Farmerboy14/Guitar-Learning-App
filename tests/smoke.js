@@ -54,6 +54,29 @@ function findChromium() {
   await go('lessons/l05', '04-lesson-05', async () => { await page.click('.play-btn'); await page.waitForTimeout(600); await page.click('text=Stop'); });
   await go('lessons/l07', null);
   await go('lessons/l09', null, async () => { await page.click('.play-btn'); await page.waitForTimeout(500); });
+  // offline render of the real audio engine in a fresh page: catches silence, clipping, graph errors
+  {
+    const ap = await ctx.newPage();
+    await ap.goto(BASE); await ap.waitForTimeout(300);
+    const audio = await ap.evaluate(async () => {
+      const off = new OfflineAudioContext(2, 44100 * 3, 44100);
+      window.AudioContext = function () { return off; };
+      const A = window.HG.Audio;
+      A.ensure();
+      A.pluck(43, 0.05, { velocity: 0.9, string: 6 });
+      A.pluck(55, 0.6, { velocity: 0.9, string: 3 });
+      A.pluck(59, 1.1, { velocity: 0.9, string: 2 });
+      A.pluck(55, 1.6, { velocity: 0.9, string: 3 }); // re-pluck: voice-steal path
+      const buf = await off.startRendering();
+      let peak = 0, rms = 0; const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; rms += v * v; }
+      return { peak, rms: Math.sqrt(rms / d.length) };
+    });
+    console.log('audio render'.padEnd(30), 'peak ' + audio.peak.toFixed(3) + ' rms ' + audio.rms.toFixed(4));
+    if (!(audio.peak > 0.02)) errors.push('audio render is near-silent: peak ' + audio.peak);
+    if (audio.peak > 1.0) errors.push('audio render clips: peak ' + audio.peak);
+    await ap.close();
+  }
   await go('hymns', '05-hymns');
   await go('hymns/amazing-grace', '06-hymn-amazing-grace', async () => {
     const rows = await page.$$('.tab-row'); if (!rows.length) errors.push('no tab rows rendered');
