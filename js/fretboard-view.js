@@ -216,9 +216,10 @@
         lyric: String(degree), notes: [{ string: pos[i].string, fret: pos[i].fret, midi, role: 'melody', finger: Fb.fingerFor(pos[i].string), velocity: 0.95, dur: 48 }] });
     });
     if (sys.length) systems.push(sys);
-    const last = measures[measures.length - 1];
-    const used = seq.length % 4;
-    if (used) { last.ticks = used * 48; }
+    // the last bar stays a full bar, with the final root held through it,
+    // so a loop breathes for a moment instead of restarting early
+    const lastEvent = events[events.length - 1];
+    lastEvent.notes[0].dur = 192 - lastEvent.tickInMeasure;
     return { key, useFlats: Th.keyUsesFlats(k.root, k.isMinor), level: 0, meter: { num: 4, den: 4 }, meterInfo: mi, ticksPerMeasure: 192, pickupTicks: 0,
       measures, systems, totalTicks: (measures.length - 1) * 192 + last.ticks, tempo: 60, events, chordsUsed: [], melodyMidis: seq, missingBass: 0, maxFretUsed: 5, pcs, seq, pos };
   }

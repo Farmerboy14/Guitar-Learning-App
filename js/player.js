@@ -30,7 +30,18 @@
     state.anchorTick = loopStartTick();
   }
   function loopStartTick() { if (state.loop && state.arr) { const m = state.arr.measures[state.loop.start]; return m ? m.startTick : 0; } return 0; }
-  function loopEndTick() { if (state.loop && state.arr) { const m = state.arr.measures[state.loop.end]; return m ? m.startTick + m.ticks : state.arr.totalTicks; } return state.arr ? state.arr.totalTicks : 0; }
+  function loopEndTick() {
+    if (!state.arr) return 0;
+    let end = state.arr.totalTicks;
+    if (state.loop) { const m = state.arr.measures[state.loop.end]; end = m ? m.startTick + m.ticks : state.arr.totalTicks; }
+    // Wrapping the whole piece of a pickup tune: the pickup completes the final
+    // bar (standard anacrusis practice), otherwise each cycle gains a partial bar.
+    if ((state.loop || state.loopAll) && state.arr.pickupTicks && end >= state.arr.totalTicks && loopStartTick() === 0) {
+      const lastM = state.arr.measures[state.arr.measures.length - 1];
+      if (lastM && lastM.ticks > state.arr.pickupTicks) end = state.arr.totalTicks - state.arr.pickupTicks;
+    }
+    return end;
+  }
 
   function setLoop(startMeasure, endMeasure) {
     state.loop = (startMeasure == null) ? null : { start: startMeasure, end: endMeasure == null ? startMeasure : endMeasure };
@@ -53,6 +64,7 @@
     const resuming = fromTick == null && state.pausedAt != null;
     const start = resuming ? state.pausedAt : (fromTick == null ? loopStartTick() : fromTick);
     state.pausedAt = null;
+    state.loopWrapAt = null;
     const cin = (state.countIn && !resuming) ? state.arr.ticksPerMeasure : 0;
     state.countInTicks = cin;
     state.anchorTick = start - cin;
@@ -127,6 +139,7 @@
       if (state.loop || state.loopAll) {
         // re-anchor at loop start when the end is reached
         const startTick = loopStartTick();
+        state.loopWrapAt = endTime; state.loopHoldTick = Math.max(startTick, endTick - 1);
         state.anchorTime = endTime; state.anchorTick = startTick;
         state.nextIdx = arr.events.findIndex(e => e.tick >= startTick); if (state.nextIdx < 0) state.nextIdx = arr.events.length;
         state.nextBeatTick = alignBeat(startTick);
@@ -142,7 +155,13 @@
   function tickLoop() {
     if (!state.playing) return;
     const c = A().context;
-    const t = tickAt(c.currentTime);
+    let t = tickAt(c.currentTime);
+    // during the instant between a loop's end and its restart, hold the cursor
+    // on the last beat instead of flashing a bogus count-in
+    if (state.loopWrapAt != null) {
+      if (c.currentTime >= state.loopWrapAt) state.loopWrapAt = null;
+      else t = state.loopHoldTick;
+    }
     if (state.onTick) state.onTick(t);
     state.raf = requestAnimationFrame(tickLoop);
   }
@@ -166,6 +185,7 @@
     if (A().context) A().stopAll();
     state.anchorTick = loopStartTick();
     state.pausedAt = null;
+    state.loopWrapAt = null;
     if (state.onTick) state.onTick(null);
   }
   function currentTick() { if (!state.playing || !A().context) return state.anchorTick; return tickAt(A().context.currentTime); }
