@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5c2321">
+  <meta name="app-build" content="0a1d8d0">
+  <meta name="description" content="Learn fingerpicking hymns on guitar, ten minutes every evening: lessons, auto-arranged tabs, ear training, and a capo helper for playing with other instruments.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hymns">
+  <title>Evening Hymns · fingerpicking for guitar</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#/tonight">Evening Hymns</a>
+    <nav class="nav" id="nav">
+      <a href="#/tonight" data-view="tonight"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 13.2A8.5 8.5 0 1 1 10.8 3.6a7 7 0 0 0 9.6 9.6z"/></svg></span><span>Tonight</span></a>
+      <a href="#/lessons" data-view="lessons"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5.5A2.5 2.5 0 0 1 6.5 3H20v13.5H6.5A2.5 2.5 0 0 0 4 19zm0 0a2.5 2.5 0 0 0 2.5 2.5H20"/></svg></span><span>Lessons</span></a>
+      <a href="#/hymns" data-view="hymns"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5l11-1.8V15"/><circle cx="6.8" cy="17.6" r="2.4"/><circle cx="17.8" cy="15.2" r="2.4"/></svg></span><span>Hymns</span></a>
+      <a href="#/fretboard" data-view="fretboard"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1"/><path d="M8.5 6v12M13.5 6v12M3.5 12h17"/></svg></span><span>Fretboard</span></a>
+      <a href="#/theory" data-view="theory"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c1.6-5.5 3.2-5.5 4.8 0s3.2 5.5 4.8 0 3.2-5.5 4.8 0 3.1 5.5 4.6 0"/></svg></span><span class="nav-long">Why it sounds good</span><span class="nav-short">Theory</span></a>
+      <a href="#/together" data-view="together"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3 20c.6-3.6 2.8-5.5 5.5-5.5S13.4 16.4 14 20M14.5 15.6c2.3.2 4 1.7 4.5 4.4"/></svg></span><span class="nav-long">Play together</span><span class="nav-short">Together</span></a>
+      <a href="#/tuner" data-view="tuner"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3v7a3.5 3.5 0 0 0 7 0V3M12 13.5V21M9.5 21h5"/></svg></span><span>Tuner</span></a>
+    </nav>
+  </header>
+  <main id="view" class="view"></main>
+  <footer class="app-footer">
+    <span>All hymns are in the public domain. Melodies checked against hymnal incipits and Bach’s chorale settings.</span>
+    <span>Progress is saved in this browser only.</span>
+  </footer>
+
+  <script src="js/theory.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pitch.js"></script>
+  <script src="js/abc.js"></script>
+  <script src="js/fretboard.js"></script>
+  <script src="js/arranger.js"></script>
+  <script src="js/tab.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/capo.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/hymns.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/theory-view.js"></script>
+  <script src="js/together-view.js"></script>
+  <script src="js/tuner-view.js"></script>
+  <script src="js/fretboard-view.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Offline + home-screen support (skipped when opened as a local file).
+    // When a new version takes over, reload once so the user never sits on stale code.
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        if (window.__hgReloaded) return; window.__hgReloaded = true;
+        location.reload();
+      });
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg.update) { reg.update().catch(function () {}); setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000); }
+        }).catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
