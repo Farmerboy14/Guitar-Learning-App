@@ -9,6 +9,8 @@ const SHELL = [
   'js/theory-view.js', 'js/together-view.js', 'js/tuner-view.js', 'js/fretboard-view.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'
 ];
+for (let m = 40; m <= 79; m++) SHELL.push('sounds/n' + m + '.mp3');
+SHELL.push('sounds/LICENSE.txt');
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

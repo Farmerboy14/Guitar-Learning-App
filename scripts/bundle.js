@@ -11,6 +11,16 @@ const bodyClean = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')
 const js = scripts.map(f => `/* ---- ${f} ---- */\n` + fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n');
 if (js.includes('</script')) throw new Error('bundle unsafe: script content contains </script>');
 const fontLink = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">';
-const out = `<title>Evening Hymns</title>\n${fontLink}\n<style>\n${css}\n</style>\n${bodyClean}\n<script>\n${js}\n</script>\n`;
+let sampleJs = '';
+const soundsDir = path.join(root, 'sounds');
+if (fs.existsSync(soundsDir)) {
+  const entries = [];
+  for (let m = 40; m <= 79; m++) {
+    const f = path.join(soundsDir, 'n' + m + '.mp3');
+    if (fs.existsSync(f)) entries.push(`n${m}:"data:audio/mpeg;base64,${fs.readFileSync(f).toString('base64')}"`);
+  }
+  if (entries.length) sampleJs = `<script>window.HG_SAMPLES={${entries.join(',')}};</script>\n`;
+}
+const out = `<title>Evening Hymns</title>\n${fontLink}\n<style>\n${css}\n</style>\n${bodyClean}\n${sampleJs}<script>\n${js}\n</script>\n`;
 fs.writeFileSync(path.join(dist, 'evening-hymns.html'), out);
 console.log('bundle:', path.join(dist, 'evening-hymns.html'), Math.round(out.length / 1024) + ' KB,', scripts.length, 'scripts');

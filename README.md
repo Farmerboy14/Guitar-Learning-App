@@ -69,7 +69,7 @@ Choosing a different key re-runs the whole thing, and the app ranks all twelve k
 | Silent Night | Stille Nacht | D | 6/8 |
 | What Child Is This | Greensleeves | Am | 6/8 |
 
-All words and tunes are in the public domain. Melodies were checked against the tune incipits on hymnary.org and, for the chorales, against J. S. Bach's harmonizations (via the `music21` corpus).
+All words and tunes are in the public domain. The recorded guitar notes in `sounds/` are rendered from the nylon guitar of [GeneralUser GS](https://www.schristiancollins.com/generaluser.php) by S. Christian Collins, used under its license (`sounds/LICENSE.txt`), via the `@dsebastien/music-notation-sounds` packaging and the `spessasynth_core` renderer. Melodies were checked against the tune incipits on hymnary.org and, for the chorales, against J. S. Bach's harmonizations (via the `music21` corpus).
 
 ## Adding a hymn
 

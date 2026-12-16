@@ -22,6 +22,12 @@
   const bufferCache = new Map();
   const live = new Set();
   const stringVoices = new Map(); // guitar string number -> { gain, srcs, until }
+  // Real recorded guitar notes (GeneralUser GS nylon guitar, see sounds/LICENSE.txt),
+  // decoded lazily; the synthesized string stands in until a note's file has loaded.
+  const SAMPLE_LO = 40, SAMPLE_HI = 79;
+  const samples = new Map();        // midi -> AudioBuffer
+  const samplePending = new Map();  // midi -> Promise
+  let sampleBus = null;
 
   /* Short impulse response of a guitar box: a few damped resonances
      (air mode ~100 Hz, top modes) plus a whisper of noise. */
@@ -92,10 +98,35 @@
       stringBus.connect(roomSend); roomSend.connect(room); room.connect(roomOut); roomOut.connect(master);
 
       uiBus = ctx.createGain(); uiBus.gain.value = 1; uiBus.connect(master);
+      // recorded notes carry their own body, so they skip the modeled box
+      sampleBus = ctx.createGain(); sampleBus.gain.value = 1;
+      sampleBus.connect(master);
+      sampleBus.connect(roomSend);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
+
+  function sampleSource(midi) {
+    if (typeof window === 'undefined') return null;
+    if (window.HG_SAMPLES) return window.HG_SAMPLES['n' + midi] || null; // single-file build: data URIs
+    if (/^https?:$/.test(location.protocol)) return 'sounds/n' + midi + '.mp3';
+    return null;
+  }
+  function loadSample(midi) {
+    if (midi < SAMPLE_LO || midi > SAMPLE_HI || samples.has(midi) || samplePending.has(midi)) return samplePending.get(midi);
+    const src = sampleSource(midi);
+    if (!src) return null;
+    const c = ensure();
+    const pr = fetch(src)
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(ab => new Promise((res, rej) => c.decodeAudioData(ab, res, rej)))
+      .then(buf => { samples.set(midi, buf); samplePending.delete(midi); })
+      .catch(() => { samplePending.delete(midi); });
+    samplePending.set(midi, pr);
+    return pr;
+  }
+  function sampleCount() { return samples.size; }
 
   function now() { return ensure().currentTime; }
   function setVolume(v) {
@@ -171,15 +202,19 @@
   function pluck(midi, when, opts) {
     const c = ensure();
     const o = opts || {};
-    const { buffer, rate } = getPluck(Math.round(midi), o.tone);
+    const m = Math.round(midi);
+    const sample = (o.tone == null || o.tone === 'warm') ? samples.get(m) : null;
+    if (!sample) loadSample(m);
+    const { buffer, rate } = sample ? { buffer: sample, rate: 1 } : getPluck(m, o.tone);
     let t = when == null ? c.currentTime : Math.max(when, c.currentTime);
     let vel = (o.velocity == null ? 0.9 : o.velocity);
-    let brightness = 5200 + (Math.round(midi) - 52) * 90;
+    let brightness = sample ? 7500 : 5200 + (m - 52) * 90;
     if (o.humanize !== false) {
       t += Math.random() * 0.006;
       vel *= 0.92 + Math.random() * 0.16;
-      brightness *= 0.9 + Math.random() * 0.25;
+      brightness *= 0.9 + Math.random() * 0.2;
     }
+    if (sample) vel *= 0.9; // keep headroom: several recordings may ring at once
     // a real string can only sound one note: damp the previous one on this string
     if (o.string) {
       const prev = stringVoices.get(o.string);
@@ -199,21 +234,33 @@
     if (o.pan != null && c.createStereoPanner) {
       const p = c.createStereoPanner(); p.pan.value = o.pan; filt.connect(p); tail = p;
     }
-    tail.connect(stringBus || master);
-    // two slightly detuned copies of the string: the shimmer of a real vibration
+    tail.connect(sample ? (sampleBus || master) : (stringBus || master));
     const srcs = [];
-    const det = 0.0011 + Math.random() * 0.0006;
-    [1 + det, 1 - det].forEach((d, i) => {
+    if (sample) {
+      // a real recording needs no doubling; a hair of rate variation keeps repeats alive
       const src = c.createBufferSource();
       src.buffer = buffer;
-      src.playbackRate.value = rate * d;
-      const sg = c.createGain(); sg.gain.value = i === 0 ? 0.55 : 0.45;
-      src.connect(sg); sg.connect(g);
+      src.playbackRate.value = o.humanize === false ? 1 : 1 + (Math.random() - 0.5) * 0.0024;
+      src.connect(g);
       src.start(t);
       srcs.push(src);
       live.add(src);
       src.onended = () => live.delete(src);
-    });
+    } else {
+      // two slightly detuned copies of the synthesized string: the shimmer of a real vibration
+      const det = 0.0011 + Math.random() * 0.0006;
+      [1 + det, 1 - det].forEach((d, i) => {
+        const src = c.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.value = rate * d;
+        const sg = c.createGain(); sg.gain.value = i === 0 ? 0.55 : 0.45;
+        src.connect(sg); sg.connect(g);
+        src.start(t);
+        srcs.push(src);
+        live.add(src);
+        src.onended = () => live.delete(src);
+      });
+    }
     if (o.string) stringVoices.set(o.string, { gain: g, srcs, until: t + buffer.duration });
     return srcs[0];
   }
@@ -293,7 +340,15 @@
   }
 
   /** Warm the cache for a list of MIDI notes (avoids first-play hiccups) */
-  function warm(midis, tone) { (midis || []).forEach(m => getPluck(Math.round(m), tone)); }
+  function warm(midis, tone) {
+    (midis || []).forEach(m => {
+      const r = Math.round(m);
+      if (!tone || tone === 'warm') { if (!loadSample(r) && !samples.has(r)) getPluck(r, tone); }
+      else getPluck(r, tone);
+    });
+    // in the background, pull in the whole range so later pages are instant
+    if (!tone && sampleSource(SAMPLE_LO)) setTimeout(() => { for (let m = SAMPLE_LO; m <= SAMPLE_HI; m++) loadSample(m); }, 2500);
+  }
 
-  window.HG.Audio = { ensure, now, setVolume, getVolume, pluck, strum, tone, toneChord, click, blip, stopAll, warm, get context() { return ctx; } };
+  window.HG.Audio = { ensure, now, setVolume, getVolume, pluck, strum, tone, toneChord, click, blip, stopAll, warm, sampleCount, get context() { return ctx; } };
 })();

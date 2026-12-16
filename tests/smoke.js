@@ -63,6 +63,8 @@ function findChromium() {
       window.AudioContext = function () { return off; };
       const A = window.HG.Audio;
       A.ensure();
+      A.warm([43, 55, 59]);
+      await new Promise(r => setTimeout(r, 2000)); // let the note recordings fetch and decode
       A.pluck(43, 0.05, { velocity: 0.9, string: 6 });
       A.pluck(55, 0.6, { velocity: 0.9, string: 3 });
       A.pluck(59, 1.1, { velocity: 0.9, string: 2 });
@@ -70,9 +72,10 @@ function findChromium() {
       const buf = await off.startRendering();
       let peak = 0, rms = 0; const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; rms += v * v; }
-      return { peak, rms: Math.sqrt(rms / d.length) };
+      return { peak, rms: Math.sqrt(rms / d.length), loaded: A.sampleCount() };
     });
-    console.log('audio render'.padEnd(30), 'peak ' + audio.peak.toFixed(3) + ' rms ' + audio.rms.toFixed(4));
+    console.log('audio render'.padEnd(30), 'peak ' + audio.peak.toFixed(3) + ' rms ' + audio.rms.toFixed(4) + ' samples ' + audio.loaded);
+    if (audio.loaded < 3) errors.push('guitar note recordings did not load/decode: ' + audio.loaded);
     if (!(audio.peak > 0.02)) errors.push('audio render is near-silent: peak ' + audio.peak);
     if (audio.peak > 1.0) errors.push('audio render clips: peak ' + audio.peak);
     await ap.close();
