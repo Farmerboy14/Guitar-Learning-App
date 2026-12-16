@@ -103,7 +103,7 @@
           const els = [];
           if (o.showChords && e.chord) text(svg, ex, staffTop - (o.showBeats ? 20 : 6), e.chord, 'tab-chord');
           for (const n of e.notes) {
-            const y = staffTop + (6 - n.string) * strSp;
+            const y = staffTop + (n.string - 1) * strSp; // high e on top, low E on the bottom (standard tab)
             const wbg = el('rect', { x: ex - 7, y: y - 6.5, width: 14, height: 13, rx: 3, class: 'tab-notebg' }, svg);
             const tx = text(svg, ex, y + 4.2, String(n.fret), 'tab-fret tab-' + n.role + (n.outOfRange ? ' tab-oor' : ''));
             els.push(wbg, tx);
@@ -221,7 +221,7 @@
     for (let f = 1; f <= o.frets; f++) text(svg, left + (f - 0.5) * fw, h - 6, String(f), 'fb-fnum');
     [3, 5, 7, 9].forEach(f => { if (f <= o.frets) el('circle', { cx: left + (f - 0.5) * fw, cy: (top + bottom) / 2, r: 4, class: 'fb-inlay' }, svg); });
     (marks || []).forEach(mk => {
-      const y = top + (6 - mk.string) * ss;
+      const y = top + (mk.string - 1) * ss;
       const x = mk.fret === 0 ? left - 26 : left + (mk.fret - 0.5) * fw;
       el('circle', { cx: x, cy: y, r: o.markR, class: 'fb-mark ' + (mk.cls || '') }, svg);
       text(svg, x, y + 4, mk.label || '', 'fb-label');
