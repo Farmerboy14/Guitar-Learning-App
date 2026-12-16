@@ -82,7 +82,7 @@ function findChromium() {
   });
   await go('fretboard/find', null, async () => {
     await page.click('.card .btn.primary'); await page.waitForTimeout(200);
-    const ghosts = await page.$$('.fb-mark'); if (ghosts.length < 70) errors.push('find game board missing');
+    const ghosts = await page.$$('.fb-mark'); if (ghosts.length < 30) errors.push('find game board missing');
     await ghosts[3].click(); await page.waitForTimeout(150);
   });
   await go('fretboard/name', null, async () => {
@@ -129,6 +129,15 @@ function findChromium() {
   if (bodyWidth > 400) errors.push('mobile page scrolls horizontally: ' + bodyWidth);
   await mp.goto(BASE + '#/tonight'); await mp.waitForTimeout(400);
   await mp.screenshot({ path: path.join(SHOTS, '16-mobile-tonight.png'), fullPage: true });
+  await mp.goto(BASE + '#/fretboard/find'); await mp.waitForTimeout(500);
+  await mp.click('.card .btn.primary'); await mp.waitForTimeout(250);
+  await mp.screenshot({ path: path.join(SHOTS, '19-mobile-find.png'), fullPage: true });
+  const mw = await mp.evaluate(() => document.documentElement.scrollWidth);
+  if (mw > 400) errors.push('mobile fretboard page scrolls horizontally: ' + mw);
+  const r = await mp.evaluate(() => { const c = document.querySelector('.fb-mark'); return c ? c.getBoundingClientRect().width : 0; });
+  if (r < 24) errors.push('mobile ghost tap target too small: ' + r + 'px');
+  await mp.goto(BASE + '#/fretboard/scales'); await mp.waitForTimeout(600);
+  await mp.screenshot({ path: path.join(SHOTS, '20-mobile-scales.png'), fullPage: true });
 
   await browser.close();
   console.log('\nscreenshots in', SHOTS);

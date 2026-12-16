@@ -36,7 +36,9 @@
     const lyricH = o.showLyrics ? 20 : 0;
     const rowH = topPad + staffH + 10 + fingerH + lyricH + 10;
     const leftPad = 30, rightPad = 14;
-    const availW = Math.max(240, container.clientWidth || 600);
+    // containers rendered before insertion have clientWidth 0: fall back to the live view width
+    const viewEl = document.getElementById('view');
+    const availW = Math.max(240, o.availWidth || container.clientWidth || (viewEl && viewEl.clientWidth ? viewEl.clientWidth - 62 : 0) || 600);
     const measuresByIndex = new Map(arr.measures.map(m => [m.index, m]));
     const eventsByMeasure = new Map();
     for (const e of arr.events) { if (!eventsByMeasure.has(e.measure)) eventsByMeasure.set(e.measure, []); eventsByMeasure.get(e.measure).push(e); }
@@ -203,24 +205,27 @@
 
   /** Simple fretboard (first 5 frets) with highlighted positions [{string,fret,label,cls}] */
   function fretboardSvg(marks, opts) {
-    const o = Object.assign({ frets: 5, width: 420 }, opts || {});
-    const w = o.width, h = 134;
-    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', class: 'fb-svg' });
-    const left = 58, right = w - 12, top = 18, bottom = h - 26;
+    const o = Object.assign({ frets: 5, width: 420, height: 210, markR: 12, fit: false }, opts || {});
+    const w = o.width, h = o.height;
+    // Default: true pixel size inside a sideways-scrolling wrapper, so tap targets
+    // never shrink on phones. fit: true scales to the container instead (display only).
+    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, width: o.fit ? '100%' : w, class: 'fb-svg' });
+    const left = 64, right = w - 12, top = 20, bottom = h - 28;
     const fw = (right - left) / o.frets, ss = (bottom - top) / 5;
     for (let s = 0; s < 6; s++) {
       const y = top + s * ss;
       el('line', { x1: left, y1: y, x2: right, y2: y, class: 'fb-string', 'stroke-width': 1 + (s) * 0.35 }, svg);
-      text(svg, left - 46, y + 4, ['e', 'B', 'G', 'D', 'A', 'E'][s], 'fb-strname');
+      text(svg, left - 50, y + 4, ['e', 'B', 'G', 'D', 'A', 'E'][s], 'fb-strname');
     }
     for (let f = 0; f <= o.frets; f++) el('line', { x1: left + f * fw, y1: top, x2: left + f * fw, y2: bottom, class: f === 0 ? 'fb-nut' : 'fb-fret' }, svg);
     for (let f = 1; f <= o.frets; f++) text(svg, left + (f - 0.5) * fw, h - 6, String(f), 'fb-fnum');
     [3, 5, 7, 9].forEach(f => { if (f <= o.frets) el('circle', { cx: left + (f - 0.5) * fw, cy: (top + bottom) / 2, r: 4, class: 'fb-inlay' }, svg); });
     (marks || []).forEach(mk => {
       const y = top + (6 - mk.string) * ss;
-      const x = mk.fret === 0 ? left - 24 : left + (mk.fret - 0.5) * fw;
-      el('circle', { cx: x, cy: y, r: 9, class: 'fb-mark ' + (mk.cls || '') }, svg);
-      if (mk.label) text(svg, x, y + 3.5, mk.label, 'fb-label');
+      const x = mk.fret === 0 ? left - 26 : left + (mk.fret - 0.5) * fw;
+      el('circle', { cx: x, cy: y, r: o.markR, class: 'fb-mark ' + (mk.cls || '') }, svg);
+      text(svg, x, y + 4, mk.label || '', 'fb-label');
+      mk.x = x;
     });
     return svg;
   }

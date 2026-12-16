@@ -47,7 +47,7 @@
       if (o.scale && !o.scale.includes(pc)) { if (o.dimOthers) marks.push({ string: s, fret: f, label: '', cls: 'dim', midi }); continue; }
       marks.push({ string: s, fret: f, label: name, cls: o.rootPc === pc ? 'root' : '', midi });
     }
-    const svg = HG.Tab.fretboardSvg(marks, { frets: o.frets, width: 720 });
+    const svg = HG.Tab.fretboardSvg(marks, { frets: o.frets, width: o.frets > 6 ? 920 : 470 });
     svg.querySelectorAll('.fb-mark').forEach((el, i) => el.addEventListener('click', () => { A().ensure(); A().pluck(marks[i].midi, null, { velocity: 0.9 }); }));
     return h('div.fb-wrap', svg);
   }

@@ -11,13 +11,14 @@
   const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
   const ALL_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const STRING_LABEL = { 6: '6 (low E)', 5: '5 (A)', 4: '4 (D)', 3: '3 (G)', 2: '2 (B)', 1: '1 (high e)' };
+  const scrollHint = () => h('div.fb-scroll-hint', 'Slide the diagram sideways to reach the higher frets.');
 
   /** Clickable fretboard: every position gets an invisible "ghost" mark */
   function clickableBoard(opts) {
-    const o = Object.assign({ frets: 12 }, opts || {});
+    const o = Object.assign({ frets: 12, width: 900 }, opts || {});
     const marks = [];
     for (let s = 6; s >= 1; s--) for (let f = 0; f <= o.frets; f++) marks.push({ string: s, fret: f, label: '', cls: 'ghost' });
-    const svg = HG.Tab.fretboardSvg(marks, { frets: o.frets, width: 760 });
+    const svg = HG.Tab.fretboardSvg(marks, { frets: o.frets, width: o.width, markR: 15 });
     const els = svg.querySelectorAll('.fb-mark');
     els.forEach((el, i) => {
       el.setAttribute('tabindex', '0');
@@ -60,9 +61,10 @@
         if (mode === 'one') { if (name !== chosen) continue; marks.push({ string: s, fret: f, label: fmtKey(name), cls: 'root', midi }); continue; }
         marks.push({ string: s, fret: f, label: fmtKey(name), cls: name === 'C' ? 'root' : '', midi });
       }
-      const svg = HG.Tab.fretboardSvg(marks, { frets: 12, width: 760 });
+      const svg = HG.Tab.fretboardSvg(marks, { frets: 12, width: 920 });
       svg.querySelectorAll('.fb-mark').forEach((el, i) => el.addEventListener('click', () => { A().ensure(); A().pluck(marks[i].midi, null, { velocity: 0.9 }); }));
       wrap.appendChild(h('div.fb-wrap', svg));
+      wrap.appendChild(scrollHint());
     };
     modes.forEach(([m, label]) => seg.appendChild(h('button', { 'data-m': m, onClick: () => { mode = m; draw(); } }, label)));
     ALL_NOTES.forEach(n => chips.appendChild(h('button.btn.small', { onClick: () => { chosen = n; draw(); } }, fmtKey(n))));
@@ -83,7 +85,9 @@
     let target = null, misses = 0, done = true;
     const prompt = h('div.game-prompt', 'Press Start.');
     const info = h('div.listen-status');
-    const board = clickableBoard({ frets: 12, onPick: (m, el) => {
+    const boardBox = h('div');
+    let board = null;
+    const onPick = (m, el) => {
       if (done || !target) return;
       if (m.string !== target.string) { info.textContent = 'Right idea, wrong string: that was string ' + m.string + '. Stay on string ' + target.string + '.'; return; }
       const name = T().noteName(F().midiAt(m.string, m.fret));
@@ -97,7 +101,14 @@
         board.mark(m.string, m.fret, 'bad', fmtKey(name));
         info.textContent = `That is ${fmtKey(name)}. ` + (misses >= 2 ? `Hint: count up from the open ${STRING_LABEL[target.string]} string — each fret is a half step.` : 'Try again.');
       }
-    } });
+    };
+    function makeBoard() {
+      clear(boardBox);
+      board = clickableBoard({ frets: maxFret === 5 ? 5 : 12, width: maxFret === 5 ? 470 : 900, onPick });
+      boardBox.appendChild(board.el);
+      if (maxFret > 5) boardBox.appendChild(scrollHint());
+    }
+    makeBoard();
     function next() {
       const pool = [];
       for (const s of strings) for (let f = 0; f <= maxFret; f++) {
@@ -121,14 +132,14 @@
     });
     const fretSel = h('select');
     [[5, 'Frets 0–5 (first position)'], [12, 'Frets 0–12 (whole neck)']].forEach(([v, l]) => fretSel.appendChild(h('option', { value: v }, l)));
-    fretSel.addEventListener('change', () => { maxFret = +fretSel.value; });
+    fretSel.addEventListener('change', () => { maxFret = +fretSel.value; makeBoard(); if (!done) next(); });
     const accCb = h('input', { type: 'checkbox' });
     accCb.addEventListener('change', () => { naturalsOnly = !accCb.checked; });
     box.appendChild(strRow);
     box.appendChild(h('div.btn-row', fretSel, h('label.toggle', accCb, ' Include sharps and flats')));
     box.appendChild(h('div.btn-row', startBtn));
     box.appendChild(prompt);
-    box.appendChild(board.el);
+    box.appendChild(boardBox);
     box.appendChild(info);
     box.appendChild(sb.el);
   }
@@ -148,7 +159,11 @@
       do { f = Math.floor(Math.random() * 13); name = T().noteName(F().midiAt(s, f)); } while (naturalsOnly && /#/.test(name));
       target = { string: s, fret: f, name, midi: F().midiAt(s, f) };
       clear(boardWrap);
-      boardWrap.appendChild(h('div.fb-wrap', HG.Tab.fretboardSvg([{ string: s, fret: f, label: '?', cls: 'root' }], { frets: 12, width: 760 })));
+      const mk = [{ string: s, fret: f, label: '?', cls: 'root' }];
+      const wrapEl = h('div.fb-wrap', HG.Tab.fretboardSvg(mk, { frets: 12, width: 900, markR: 14 }));
+      boardWrap.appendChild(wrapEl);
+      boardWrap.appendChild(scrollHint());
+      requestAnimationFrame(() => { wrapEl.scrollLeft = Math.max(0, (mk[0].x || 0) - wrapEl.clientWidth / 2); });
       prompt.textContent = `String ${target.string}, fret ${target.fret} — which note?`;
       const pool = (naturalsOnly ? NATURALS : ALL_NOTES).filter(n => n !== name);
       const choices = [name];
@@ -231,7 +246,7 @@
       const names = T().scaleNames(key);
       title.textContent = fmtKey(k.root) + (k.isMinor ? ' minor' : ' major') + ': ' + names.map(fmtKey).join(' ');
       clear(tabWrap);
-      tabCtl = HG.Tab.render(arr, tabWrap, { showLyrics: true, showFingers: true, showBeats: false, beatWidth: S.settings().beatWidth });
+      tabCtl = HG.Tab.render(arr, tabWrap, { showLyrics: true, showFingers: true, showBeats: false, showChords: false, beatWidth: Math.min(S.settings().beatWidth, 36) });
       clear(boardWrap);
       const marks = [];
       for (let s = 6; s >= 1; s--) for (let f = 0; f <= 5; f++) {
@@ -240,7 +255,7 @@
         if (pcIdx < 0) continue;
         marks.push({ string: s, fret: f, label: String(pcIdx + 1), cls: pcIdx === 0 ? 'root' : '', midi });
       }
-      const svg = HG.Tab.fretboardSvg(marks, { frets: 5, width: 480 });
+      const svg = HG.Tab.fretboardSvg(marks, { frets: 5, width: 470, fit: true });
       svg.querySelectorAll('.fb-mark').forEach((el, i) => el.addEventListener('click', () => { A().ensure(); A().pluck(marks[i].midi, null, { velocity: 0.9 }); }));
       boardWrap.appendChild(h('div.fb-wrap', svg));
       HG.Player.load(arr, { tempo: tr.tempo });
@@ -269,9 +284,9 @@
 
   /* ------------------------------------------------ view */
   const SECTIONS = [
-    { id: 'map', title: 'The note map', render: mapSection },
-    { id: 'find', title: 'Game: Find the note', render: findSection },
-    { id: 'name', title: 'Game: Name the note', render: nameSection },
+    { id: 'map', title: 'Note map', render: mapSection },
+    { id: 'find', title: 'Find the note', render: findSection },
+    { id: 'name', title: 'Name the note', render: nameSection },
     { id: 'scales', title: 'Scale practice', render: scaleSection }
   ];
   HG.views.fretboard = function (view, param) {

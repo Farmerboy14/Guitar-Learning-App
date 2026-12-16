@@ -71,7 +71,7 @@ p { margin: 0.5em 0; }
 .btn.playing { background: var(--good); border-color: var(--good); color: #f0f5ee; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .seg button { background: transparent; color: var(--ink); border: 0; padding: 8px 12px; font-family: var(--font-ui); cursor: pointer; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.active { background: var(--accent); color: #faf3e6; font-weight: 600; }
@@ -162,20 +162,22 @@ rect.tab-wrong { fill: var(--bad-soft) !important; stroke: var(--bad); stroke-wi
 .cd-barre { fill: #241f14; opacity: 0.85; }
 
 /* ---- fretboard widget ---- */
-.fb-wrap { background: #fdfaf0; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; margin: 8px 0; }
+.fb-wrap { background: #fdfaf0; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; margin: 8px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.fb-wrap svg { display: block; }
+.fb-scroll-hint { font-size: 0.78rem; color: var(--muted); margin: -4px 2px 8px; display: none; }
 .fb-string { stroke: #857b60; }
 .fb-fret { stroke: #c4b896; stroke-width: 2; }
 .fb-nut { stroke: #3c3526; stroke-width: 6; }
-.fb-strname, .fb-fnum { font-size: 10px; fill: #6e6650; font-family: var(--font-ui); text-anchor: middle; }
+.fb-strname, .fb-fnum { font-size: 12px; fill: #6e6650; font-family: var(--font-ui); text-anchor: middle; }
 .fb-inlay { fill: #e7ddc2; }
 .fb-mark { fill: #e9c98f; stroke: #96702a; stroke-width: 1; cursor: pointer; }
 .fb-mark.root { fill: #c86f5a; stroke: #8a2f27; }
 .fb-mark.dim { fill: #efe8d4; stroke: #b9ae90; }
 .fb-mark.ghost { fill: transparent; stroke: transparent; }
-.fb-mark.ghost:hover { fill: rgba(138,47,39,0.12); stroke: var(--line); }
+.fb-mark.ghost:hover, .fb-mark.ghost:active { fill: rgba(138,47,39,0.12); stroke: var(--line); }
 .fb-mark.good { fill: #9cc3a6; stroke: var(--good); }
 .fb-mark.bad { fill: #e4a493; stroke: var(--bad); }
-.fb-label { font-size: 9px; font-weight: 700; fill: #241f14; text-anchor: middle; font-family: var(--font-ui); pointer-events: none; }
+.fb-label { font-size: 11.5px; font-weight: 700; fill: #241f14; text-anchor: middle; font-family: var(--font-ui); pointer-events: none; }
 
 /* ---- listen / games ---- */
 .listen { background: var(--panel-2); border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; }
@@ -250,5 +252,10 @@ table.simple tr.hl td { background: rgba(150, 112, 42, 0.1); }
   .tonight-item .btn { grid-column: 2; justify-self: start; }
   .capo-row { grid-template-columns: 70px 1fr; }
   .app-footer { padding-bottom: 40px; }
+  .quiz-opts .btn { flex: 1 1 42%; min-height: 50px; font-size: 1.05rem; }
+  .note-chips .btn { min-width: 48px; min-height: 44px; font-size: 1rem; }
+  .seg button { flex: 1 1 auto; }
+  .game-prompt { font-size: 1.3rem; }
+  .fb-scroll-hint { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
