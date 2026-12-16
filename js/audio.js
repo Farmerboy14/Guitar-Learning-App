@@ -25,6 +25,9 @@
   // Real recorded guitar notes (GeneralUser GS nylon guitar, see sounds/LICENSE.txt),
   // decoded lazily; the synthesized string stands in until a note's file has loaded.
   const SAMPLE_LO = 40, SAMPLE_HI = 79;
+  // Measured sharpness of each recording in cents (NSDF pitch detection against
+  // A440 equal temperament); playback corrects by the inverse.
+  const SAMPLE_TUNE = { 40: 1.3, 41: 1.6, 42: 2, 43: 1.1, 44: 0.8, 45: 1, 46: 0.1, 47: 1.1, 48: 0.9, 49: 4.9, 50: 4.6, 51: 3.6, 52: 3.2, 53: 3.2, 54: 6, 55: 5.7, 56: 3.1, 57: 2.7, 58: 4.1, 59: 3.7, 60: 2.5, 61: 2.8, 62: 3, 63: 8.8, 64: 9.3, 65: 2.3, 66: 2.6, 67: 1.7, 68: 4, 69: 4, 70: 4.8, 71: 3.9, 72: 3.9, 73: 4.3, 74: 3.8, 75: 3.7, 76: 2.9, 77: 3.1, 78: 2.6, 79: 2.6 };
   const samples = new Map();        // midi -> AudioBuffer
   const samplePending = new Map();  // midi -> Promise
   let sampleBus = null;
@@ -242,10 +245,11 @@
     tail.connect(sample ? (sampleBus || master) : (stringBus || master));
     const srcs = [];
     if (sample) {
-      // a real recording needs no doubling; a hair of rate variation keeps repeats alive
+      // a real recording needs no doubling, and play-along demands exact pitch:
+      // correct each note's measured offset and add no random detune
       const src = c.createBufferSource();
       src.buffer = buffer;
-      src.playbackRate.value = o.humanize === false ? 1 : 1 + (Math.random() - 0.5) * 0.0024;
+      src.playbackRate.value = Math.pow(2, -(SAMPLE_TUNE[m] || 0) / 1200);
       src.connect(g);
       src.start(t);
       srcs.push(src);

@@ -18,7 +18,8 @@
       if (active) { active = false; Pitch.stop(); btn.textContent = 'Start tuner'; centsEl.textContent = 'Stopped.'; return; }
       try {
         A.ensure();
-        await Pitch.start(r => {
+        await Pitch.start((r, status) => {
+          if (status === 'silent') { centsEl.textContent = 'The microphone is on but only silence is arriving. Check the phone’s microphone permission for this app, and make sure nothing else is using it.'; return; }
           if (!r) { needle.style.left = '50%'; needle.classList.remove('intune'); return; }
           noteEl.textContent = r.name;
           const c = Math.max(-50, Math.min(50, r.cents));
@@ -29,7 +30,7 @@
           stringHint.textContent = near.d === 0 ? `That is string ${near.s} (open)` : near.d <= 2 ? `Closest open string: ${near.s} (${T.noteNameOct(F.midiAt(near.s, 0))})` : '';
         }, { minClarity: 0.75 });
         active = true; btn.textContent = 'Stop';
-      } catch (e) { centsEl.textContent = 'Microphone not available: ' + e.message; }
+      } catch (e) { active = false; btn.textContent = 'Start tuner'; centsEl.textContent = 'Could not listen: ' + e.message; }
     });
     const refs = h('div.string-btns');
     [6, 5, 4, 3, 2, 1].forEach(s => refs.appendChild(h('button.btn', { onClick: () => { A.ensure(); A.pluck(F.midiAt(s, 0), null, { velocity: 0.9 }); } }, `${s}: ${T.noteNameOct(F.midiAt(s, 0))}`)));

@@ -72,10 +72,31 @@ function findChromium() {
       const buf = await off.startRendering();
       let peak = 0, rms = 0; const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; rms += v * v; }
-      return { peak, rms: Math.sqrt(rms / d.length), loaded: A.sampleCount() };
+      // tuning guard: A3 through the real engine must land on 220 Hz
+      const off2 = new OfflineAudioContext(1, 44100 * 2, 44100);
+      window.AudioContext = function () { return off2; };
+      let cents = null;
+      if (A.sampleCount() >= 3) {
+        const ab = await (await fetch('sounds/n57.mp3')).arrayBuffer();
+        const buf = await new Promise((res, rej) => off2.decodeAudioData(ab, res, rej));
+        // replicate the engine's sample path: measured correction, no jitter
+        const audioSrc = await (await fetch(Array.from(document.scripts).map(s => s.src).find(u => /audio\.js/.test(u)))).text();
+        const mm = audioSrc.match(/SAMPLE_TUNE = (\{[^}]+\})/);
+        const tune = mm ? JSON.parse(mm[1].replace(/(\d+):/g, '"$1":')) : {};
+        const src = off2.createBufferSource();
+        src.buffer = buf; src.playbackRate.value = Math.pow(2, -(tune[57] || 0) / 1200);
+        src.connect(off2.destination); src.start(0);
+        const r2 = await off2.startRendering();
+        const dd = r2.getChannelData(0).slice(Math.floor(44100 * 0.25), Math.floor(44100 * 0.5));
+        const det = window.HG.Pitch.detect(dd, 44100, { minFreq: 150, maxFreq: 330, minRms: 0.0005, minClarity: 0.3 });
+        if (det) cents = 1200 * Math.log2(det.freq / 220);
+      }
+      return { peak, rms: Math.sqrt(rms / d.length), loaded: A.sampleCount(), cents };
     });
     console.log('audio render'.padEnd(30), 'peak ' + audio.peak.toFixed(3) + ' rms ' + audio.rms.toFixed(4) + ' samples ' + audio.loaded);
     if (audio.loaded < 3) errors.push('guitar note recordings did not load/decode: ' + audio.loaded);
+    if (audio.cents == null) errors.push('tuning guard could not measure A3');
+    else { console.log('tuning guard'.padEnd(30), 'A3 off by ' + audio.cents.toFixed(1) + ' cents'); if (Math.abs(audio.cents) > 3) errors.push('A3 is out of tune by ' + audio.cents.toFixed(1) + ' cents'); }
     if (!(audio.peak > 0.02)) errors.push('audio render is near-silent: peak ' + audio.peak);
     if (audio.peak > 1.0) errors.push('audio render clips: peak ' + audio.peak);
     await ap.close();
