@@ -158,7 +158,18 @@
           } catch (err) { toast('Could not check — are you online?'); }
           b.disabled = false; b.textContent = 'Check for updates';
         } }, 'Check for updates'),
-        (() => { const m = document.querySelector('meta[name=app-build]'); return m && !/^__/.test(m.content) ? h('span.small.muted', 'Version ' + m.content) : null; })())));
+        (() => { const m = document.querySelector('meta[name=app-build]'); return m && !/^__/.test(m.content) ? h('span.small.muted', 'Version ' + m.content) : null; })()),
+      (() => {
+        const line = h('div.small.muted');
+        const refresh = () => {
+          const st = HG.Audio.sampleStatus();
+          line.textContent = st.mode === 'synth' ? 'Guitar sound: synthesized (recordings unavailable here)'
+            : st.loaded >= st.total ? 'Guitar sound: all ' + st.total + ' recorded notes ready'
+            : 'Guitar sound: ' + st.loaded + ' of ' + st.total + ' recorded notes loaded' + (st.loaded ? '' : ' — tap any play button to start loading');
+        };
+        refresh(); const iv = setInterval(() => { refresh(); if (HG.Audio.sampleStatus().loaded >= 40) clearInterval(iv); }, 1500);
+        return line;
+      })()));
   };
 
   /* --------------------------------------------------------------- HYMNS */

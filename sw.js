@@ -9,10 +9,14 @@ const SHELL = [
   'js/theory-view.js', 'js/together-view.js', 'js/tuner-view.js', 'js/fretboard-view.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'
 ];
-for (let m = 40; m <= 79; m++) SHELL.push('sounds/n' + m + '.mp3');
-SHELL.push('sounds/LICENSE.txt');
+const EXTRAS = ['sounds/LICENSE.txt'];
+for (let m = 40; m <= 79; m++) EXTRAS.push('sounds/n' + m + '.mp3');
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // The core shell must cache or the install fails; the note recordings are
+  // best-effort so one missing file can never block an update.
+  e.waitUntil(caches.open(CACHE).then(c =>
+    c.addAll(SHELL).then(() => Promise.allSettled(EXTRAS.map(u => c.add(u))))
+  ).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

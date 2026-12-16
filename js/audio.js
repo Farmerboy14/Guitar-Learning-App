@@ -102,6 +102,7 @@
       sampleBus = ctx.createGain(); sampleBus.gain.value = 1;
       sampleBus.connect(master);
       sampleBus.connect(roomSend);
+      if (sampleSource(SAMPLE_LO)) setTimeout(() => { for (let m = SAMPLE_LO; m <= SAMPLE_HI; m++) loadSample(m); }, 800);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -127,6 +128,10 @@
     return pr;
   }
   function sampleCount() { return samples.size; }
+  function sampleStatus() {
+    if (!sampleSource(SAMPLE_LO)) return { mode: 'synth', loaded: 0, total: SAMPLE_HI - SAMPLE_LO + 1 };
+    return { mode: samples.size ? 'recorded' : 'loading', loaded: samples.size, total: SAMPLE_HI - SAMPLE_LO + 1 };
+  }
 
   function now() { return ensure().currentTime; }
   function setVolume(v) {
@@ -350,5 +355,5 @@
     if (!tone && sampleSource(SAMPLE_LO)) setTimeout(() => { for (let m = SAMPLE_LO; m <= SAMPLE_HI; m++) loadSample(m); }, 2500);
   }
 
-  window.HG.Audio = { ensure, now, setVolume, getVolume, pluck, strum, tone, toneChord, click, blip, stopAll, warm, sampleCount, get context() { return ctx; } };
+  window.HG.Audio = { ensure, now, setVolume, getVolume, pluck, strum, tone, toneChord, click, blip, stopAll, warm, sampleCount, sampleStatus, get context() { return ctx; } };
 })();
