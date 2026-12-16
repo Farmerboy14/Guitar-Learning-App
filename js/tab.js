@@ -133,22 +133,45 @@
     });
 
     let lastRow = -1;
+    /** Scroll the page so this row sits just below the sticky controls, with
+        the next line readable beneath it (teleprompter behaviour). */
+    function positionRow(svg) {
+      if (o.autoScroll === false) return;
+      const rect = svg.getBoundingClientRect();
+      let topChrome = 10;
+      const header = document.querySelector('.app-header');
+      if (header && getComputedStyle(header).position === 'sticky') topChrome += header.getBoundingClientRect().height;
+      const transport = document.querySelector('.transport');
+      if (transport && getComputedStyle(transport).position === 'sticky') topChrome += transport.getBoundingClientRect().height + 8;
+      const delta = rect.top - topChrome;
+      if (Math.abs(delta) < 24) return;
+      const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      window.scrollBy({ top: delta, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    function rowFor(tick) {
+      for (const r of rowInfos) for (const mm of r.measures) if (tick >= mm.startTick && tick < mm.startTick + mm.ticks) return { r, mm };
+      return null;
+    }
+    /** Bring the row holding this tick into reading position (e.g. during the count-in). */
+    function scrollToTick(tick) {
+      const hit = rowFor(tick);
+      if (!hit || lastRow === hit.r.row) return;
+      lastRow = hit.r.row;
+      rowInfos.forEach(rr => { if (rr !== hit.r) rr.cursor.style.display = 'none'; });
+      positionRow(hit.r.svg);
+    }
     function setCursor(tick) {
       if (tick == null) { rowInfos.forEach(r => r.cursor.style.display = 'none'); lastRow = -1; return; }
-      for (const r of rowInfos) {
-        for (const mm of r.measures) {
-          if (tick >= mm.startTick && tick < mm.startTick + mm.ticks) {
-            const x = mm.x0 + 4 + (tick - mm.startTick) * mm.tickPx - 1.5;
-            r.cursor.setAttribute('x', x);
-            r.cursor.style.display = '';
-            if (lastRow !== r.row) {
-              rowInfos.forEach(rr => { if (rr !== r) rr.cursor.style.display = 'none'; });
-              lastRow = r.row;
-              if (o.autoScroll !== false) r.svg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-            }
-            return;
-          }
-        }
+      const hit = rowFor(tick);
+      if (!hit) return;
+      const { r, mm } = hit;
+      const x = mm.x0 + 4 + (tick - mm.startTick) * mm.tickPx - 1.5;
+      r.cursor.setAttribute('x', x);
+      r.cursor.style.display = '';
+      if (lastRow !== r.row) {
+        rowInfos.forEach(rr => { if (rr !== r) rr.cursor.style.display = 'none'; });
+        lastRow = r.row;
+        positionRow(r.svg);
       }
     }
     function highlightEvent(idx, cls) {
@@ -168,7 +191,7 @@
         box.g.classList.toggle('tab-loop', inLoop);
       }
     }
-    return { setCursor, highlightEvent, unhighlightEvent, clearHighlights, setLoop, rows: rowInfos };
+    return { setCursor, scrollToTick, highlightEvent, unhighlightEvent, clearHighlights, setLoop, rows: rowInfos };
   }
 
   /** Small chord diagram SVG */

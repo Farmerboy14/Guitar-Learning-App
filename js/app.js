@@ -299,6 +299,7 @@
         const loopStart = (state.loop ? arr.measures[state.loop.start].startTick : 0);
         if (t < loopStart) {
           tabCtl.setCursor(null);
+          tabCtl.scrollToTick(loopStart);
           const rel = ((t - loopStart) % arr.ticksPerMeasure + arr.ticksPerMeasure) % arr.ticksPerMeasure;
           const beat = Math.floor(rel / arr.meterInfo.mainBeatTicks) + 1;
           status.textContent = 'Count-in:  ' + Array.from({ length: beat }, (_, i) => i + 1).join('  ');

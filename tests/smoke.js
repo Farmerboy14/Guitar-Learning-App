@@ -110,6 +110,16 @@ function findChromium() {
     const cursorVisible = await page.$$eval('.tab-cursor', els => els.some(el => el.style.display !== 'none'));
     if (!cursorVisible) errors.push('playhead cursor not visible after count-in');
     await page.click('text=Stop');
+    await page.click('text=Line 4'); await page.waitForTimeout(150);
+    await page.click('.play-btn'); await page.waitForTimeout(1300);
+    const pos = await page.evaluate(() => {
+      const rows = document.querySelectorAll('.tab-row');
+      const active = Array.from(rows).find(r => { const c = r.querySelector('.tab-cursor'); return c; });
+      const target = rows[3] || rows[rows.length - 1];
+      return { top: target.getBoundingClientRect().top, vh: window.innerHeight, scrollY: window.scrollY };
+    });
+    if (!(pos.top > 40 && pos.top < pos.vh * 0.55)) errors.push('looped line not scrolled into reading position: top=' + Math.round(pos.top) + ' of ' + pos.vh);
+    await page.click('text=Stop'); await page.click('text=Clear loop'); await page.waitForTimeout(150);
     await page.selectOption('.key-select', 'C'); await page.waitForTimeout(300);
     await page.click('text=Listen mode'); await page.waitForTimeout(200);
     await page.click('text=Start listening'); await page.waitForTimeout(600);
